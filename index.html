@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Puzzle World: a free jigsaw puzzle game you play in your browser.">
+  <meta property="og:title" content="Puzzle World – Free Jigsaw Puzzles">
+  <meta property="og:description" content="10 rounds of jigsaw puzzles. Play free in your browser.">
+  <meta name="theme-color" content="#eef5f0">
+  <title>Puzzle World – Free Jigsaw Puzzles</title>
+  <link rel="icon" href="assets/icons/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#home">
+        <img src="assets/icons/logo.svg" alt="" width="36" height="36">
+        <span>Puzzle World</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#scenarios">Rounds</a>
+        <a href="#how">How to Play</a>
+        <a href="#about">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="home">
+    <section class="wrap hero">
+      <div>
+        <h1>Break it. <em>Build it.</em></h1>
+        <p>Ten rounds of jigsaw puzzles. Finish one to unlock the next. Free to play, with no account needed.</p>
+        <a class="button" href="#scenarios">Play Now</a>
+        <ul class="facts">
+          <li><strong>10</strong> rounds</li>
+          <li><strong>3</strong> levels</li>
+          <li><strong>36–64</strong> pieces</li>
+        </ul>
+      </div>
+      <svg id="hero-art" viewBox="-30 -30 360 360" role="img" aria-label="Colourful interlocking jigsaw pieces"></svg>
+    </section>
+
+    <section class="wrap section" id="scenarios">
+      <h2>Rounds</h2>
+      <p class="lead" id="progress-text"></p>
+      <ul class="scenario-grid" id="scenario-grid"></ul>
+      <noscript><p>Please turn on JavaScript to see the puzzles and play.</p></noscript>
+    </section>
+
+    <section class="wrap section" id="how">
+      <h2>How to Play</h2>
+      <ol class="steps">
+        <li><h3>Start at Round 1</h3><p>Each completed round unlocks the next, up to Round 10.</p></li>
+        <li><h3>Choose a level</h3><p>Easy has 36 pieces, Medium 48 and Hard 64.</p></li>
+        <li><h3>Drag the pieces</h3><p>They are scattered around the board. Use your finger or mouse. A piece snaps in when it is close to its place.</p></li>
+        <li><h3>Complete it</h3><p>Fill the board, see your time and try to beat your best.</p></li>
+      </ol>
+    </section>
+
+    <section class="wrap section" id="about">
+      <h2>About</h2>
+      <div class="panel">
+        <p>Puzzle World is a relaxing jigsaw game that runs in your web browser. There is nothing to install, no payment and no sign-up.</p>
+        <p>Your unlocked rounds, best times and unfinished puzzles are saved in this browser on this device only. They are not shared with other phones or computers, and clearing browser data removes them.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">Puzzle World · Made for puzzle lovers</div>
+  </footer>
+
+  <section id="play" hidden aria-label="Puzzle">
+    <header class="play-bar">
+      <button id="home-btn" type="button">Home</button>
+      <div class="play-info"><strong id="title"></strong><span id="status" role="status"></span></div>
+      <button id="picture-btn" type="button" aria-label="Show finished picture"><img id="ref-thumb" alt="">View</button>
+      <button id="pause-btn" type="button">Pause</button>
+      <button id="restart-btn" type="button">Restart</button>
+      <div class="progress"><div id="bar"></div></div>
+    </header>
+    <div id="stage"><canvas id="board"></canvas><p id="hint" hidden>Turn your phone sideways for bigger pieces</p><button id="retry" type="button" hidden>Try again</button></div>
+  </section>
+
+  <div id="smart-pop" hidden aria-hidden="true"><img src="assets/images/bah-ki-smart.png" alt="বাহ! কী স্মার্ট!"></div>
+
+  <dialog id="chooser">
+    <h2 id="chooser-title"></h2>
+    <img id="chooser-img" alt="">
+    <div class="levels" role="group" aria-label="Difficulty">
+      <button type="button" data-level="easy"></button>
+      <button type="button" data-level="medium"></button>
+      <button type="button" data-level="hard"></button>
+    </div>
+    <button type="button" id="start">Start Puzzle</button>
+    <button type="button" id="chooser-close" class="plain">Cancel</button>
+  </dialog>
+  <dialog id="preview"><img id="preview-img" alt="Finished picture"><button type="button" id="preview-close">Back to puzzle</button></dialog>
+  <dialog id="pause">
+    <h2>Paused</h2>
+    <button type="button" id="resume">Resume</button>
+    <button type="button" id="shuffle" class="plain">Shuffle and start again</button>
+    <button type="button" id="sound" class="plain"></button>
+  </dialog>
+  <dialog id="confirm"><h2>Restart puzzle?</h2><p>Your placed pieces and time will be cleared.</p><button type="button" id="confirm-yes">Restart</button><button type="button" id="confirm-no" class="plain">Keep playing</button></dialog>
+  <dialog id="done">
+    <h2 id="done-title"></h2>
+    <img id="done-img" alt="Completed picture">
+    <p id="done-info"></p>
+    <p id="done-time"></p>
+    <button type="button" id="next">Next Round</button>
+    <button type="button" id="again" class="plain">Play Again</button>
+    <button type="button" id="leave" class="plain">All Rounds</button>
+  </dialog>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
