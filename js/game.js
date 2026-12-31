@@ -341,8 +341,8 @@
   const bahSmart = new Audio('assets/sounds/bah-ki-smart.mp3');
   bahSmart.preload = 'auto';
   bahSmart.volume = .95;
-  function showSmartPop() {
-    const pop = $('smart-pop');
+  function showPop(popId, sound) {
+    const pop = $(popId);
     pop.hidden = false;
     pop.classList.remove('hide');
     const img = pop.querySelector('img');
@@ -351,8 +351,8 @@
     img.style.animation = '';
     if (Store.data.sound) {
       try {
-        bahSmart.currentTime = 0;
-        const playing = bahSmart.play();
+        sound.currentTime = 0;
+        const playing = sound.play();
         if (playing) playing.catch(() => { /* browser blocked it: stay silent */ });
       } catch (e) { /* no sound on this device */ }
     }
@@ -361,6 +361,12 @@
       setTimeout(() => { pop.hidden = true; pop.classList.remove('hide'); }, 350);
     }, 3200);
   }
+  const showSmartPop = () => showPop('smart-pop', bahSmart);
+  // Michael Rosen "Nice!" GIF + voice, at the end of every round.
+  const niceSound = new Audio('assets/sounds/nice.mp3');
+  niceSound.preload = 'auto';
+  niceSound.volume = .95;
+  const showNicePop = () => showPop('nice-pop', niceSound);
   const soundLabel = () => { $('sound').textContent = 'Sound: ' + (Store.data.sound ? 'On' : 'Off'); };
   soundLabel();
   $('sound').onclick = () => { Store.data.sound = !Store.data.sound; Store.write(); soundLabel(); tone([660]); };
@@ -388,14 +394,19 @@
       c.style.cssText = `left:${Math.random() * 100}%;background:hsl(${i * 37} 60% 68%);animation-delay:${Math.random() * .8}s`;
       done.appendChild(c);
     }
-    // Last piece: tedau first, then the finish screen after a short pause,
-    // so the finger that dropped the last piece cannot press a button by accident.
+    // Last piece: tedau first. Then the "Nice!" GIF pops up with the voice,
+    // and only after that the finish screen appears, so the finger that
+    // dropped the last piece cannot press a button by accident.
     const finished = game;
+    setTimeout(() => {
+      if (game !== finished || screen.hidden) return;
+      showNicePop();
+    }, 1000);
     setTimeout(() => {
       if (game !== finished || screen.hidden) return;
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
       done.showModal();
-    }, 1200);
+    }, 4600);
   }
 
   // ----- Dragging -----
