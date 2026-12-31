@@ -346,6 +346,15 @@
     pop.hidden = false;
     pop.classList.remove('hide');
     const img = pop.querySelector('img');
+    // Restart the Nice GIF from frame one so it stays in sync with the voice
+    // (a hidden GIF otherwise keeps looping from page load).
+    if (popId === 'nice-pop') {
+      const src = img.dataset.src || img.src;
+      img.dataset.src = src;
+      img.removeAttribute('src');
+      void img.offsetWidth;
+      img.src = src;
+    }
     img.style.animation = 'none';
     void img.offsetWidth; // restart the pop-in animation
     img.style.animation = '';
