@@ -1,6 +1,6 @@
 // The jigsaw game: level chooser, board, scattered pieces and dragging.
 (function () {
-  const LEVELS = { easy: { name: 'Easy', cols: 6, rows: 6 }, medium: { name: 'Medium', cols: 6, rows: 8 }, hard: { name: 'Hard', cols: 8, rows: 8 } };
+  const LEVELS = { easy: { name: 'Easy', cols: 5, rows: 4 }, medium: { name: 'Medium', cols: 6, rows: 6 }, hard: { name: 'Hard', cols: 7, rows: 7 } };
   const $ = id => document.getElementById(id);
   const screen = $('play'), stage = $('stage'), board = $('board'), hint = $('hint');
   const chooser = $('chooser'), preview = $('preview'), done = $('done');
@@ -95,6 +95,10 @@
 
   function build(img, memory) {
     const g = game;
+    // Saved games from older grid sizes no longer fit: start those fresh
+    if (memory && (!memory.across || memory.across.length !== g.rows ||
+        !memory.down || memory.down.length !== g.rows ||
+        !memory.order || memory.order.length !== g.total)) memory = undefined;
     g.img = img;
     if (img.width > img.height && g.rows > g.cols) [g.cols, g.rows] = [g.rows, g.cols];
     g.cw = img.width / g.cols;
@@ -139,6 +143,7 @@
       g.ms = memory.ms || 0;
       g.pieces.forEach((p, i) => { if (memory.placed[i]) { p.placed = true; g.left--; } });
     }
+    if (g.total - g.left >= Math.ceil(g.total / 2)) g.smartShown = true;
     g.pieces.filter(p => !p.placed).forEach(p => stage.appendChild(p.el));
     last = performance.now();
     status();
@@ -332,7 +337,7 @@
       if (playing) playing.catch(() => { /* browser blocked it: stay silent */ });
     } catch (e) { /* no sound on this device */ }
   }
-  // "Bah! Ki smart!" crowd voice + meme picture, at the end of every round.
+  // "Bah! Ki smart!" crowd voice + meme picture, once half the puzzle is solved.
   const bahSmart = new Audio('assets/sounds/bah-ki-smart.mp3');
   bahSmart.preload = 'auto';
   bahSmart.volume = .95;
@@ -383,19 +388,14 @@
       c.style.cssText = `left:${Math.random() * 100}%;background:hsl(${i * 37} 60% 68%);animation-delay:${Math.random() * .8}s`;
       done.appendChild(c);
     }
-    // Last piece: tedau first. Then the "Bah! Ki smart!" picture pops up
-    // with the crowd voice, and only after that the finish screen appears,
+    // Last piece: tedau first, then the finish screen after a short pause,
     // so the finger that dropped the last piece cannot press a button by accident.
     const finished = game;
     setTimeout(() => {
       if (game !== finished || screen.hidden) return;
-      showSmartPop();
-    }, 1000);
-    setTimeout(() => {
-      if (game !== finished || screen.hidden) return;
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
       done.showModal();
-    }, 4600);
+    }, 1200);
   }
 
   // ----- Dragging -----
@@ -477,6 +477,14 @@
     draw();
     if (navigator.vibrate) navigator.vibrate(25);
     playTedau();
+    // Halfway there: celebrate with "Bah! Ki smart!" (once per game).
+    // A resumed game already past halfway does not pop again.
+    const placedCount = game.total - game.left;
+    if (!game.smartShown && placedCount >= Math.ceil(game.total / 2)) {
+      game.smartShown = true;
+      const current = game;
+      setTimeout(() => { if (game === current && !screen.hidden) showSmartPop(); }, 600);
+    }
     if (game.left) save(); else finish();
   }
 
