@@ -22,7 +22,7 @@ It is a static site: no server, account or build step.
 - js/store.js – saving
 - js/app.js – round cards
 - js/game.js – the puzzle
-- assets/ – logo, pictures and sounds (assets/sounds/tedau.mp3 plays when a piece snaps into place; assets/images/bah-ki-smart.png pops up with assets/sounds/bah-ki-smart.mp3 when half the puzzle is solved)
+- assets/ – logo, pictures and sounds (assets/sounds/tedau.mp3 plays when a piece snaps into place; assets/images/bah-ki-smart.png pops up with assets/sounds/bah-ki-smart.mp3 when half the puzzle is solved; assets/images/nice.gif pops up with assets/sounds/nice.mp3 at the end of every round)
 
 Pictures were supplied by the site owner.
 Unlocked rounds, best times and unfinished puzzles are saved per browser and device.
