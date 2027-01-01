@@ -22,7 +22,8 @@
     scene = next;
     $('chooser-title').textContent = scene.title;
     $('chooser-img').src = scene.thumb;
-    pick('easy');
+    // Open on the level that has an unfinished puzzle, if there is one
+    pick(Object.keys(LEVELS).find(k => Store.data.saved[keyOf(k)]) || 'easy');
     chooser.showModal();
   };
   chooser.querySelectorAll('[data-level]').forEach(b => b.onclick = () => pick(b.dataset.level));
@@ -34,6 +35,7 @@
   function start(levelKey, keep) {
     save();
     cancelDrag();
+    hidePops();
     location.hash = 'play';
     show(true);
     const level = LEVELS[levelKey];
@@ -95,12 +97,15 @@
 
   function build(img, memory) {
     const g = game;
+    g.img = img;
+    // Tall pictures use more rows than columns, so pieces stay near square.
+    // A puzzle saved with the old shape keeps it, so no progress is lost.
+    if (img.height > img.width && g.cols > g.rows && (!memory || memory.across.length === g.cols))
+      [g.cols, g.rows] = [g.rows, g.cols];
     // Saved games from older grid sizes no longer fit: start those fresh
     if (memory && (!memory.across || memory.across.length !== g.rows ||
         !memory.down || memory.down.length !== g.rows ||
         !memory.order || memory.order.length !== g.total)) memory = undefined;
-    g.img = img;
-    if (img.width > img.height && g.rows > g.cols) [g.cols, g.rows] = [g.rows, g.cols];
     g.cw = img.width / g.cols;
     g.ch = img.height / g.rows;
     g.pad = Math.ceil(Math.min(g.cw, g.ch) * .25);
@@ -294,7 +299,8 @@
   function tick() {
     const now = performance.now();
     if (game && game.img && game.left && !screen.hidden && !document.hidden && !document.querySelector('dialog[open]')) {
-      game.ms += now - last;
+      // A sleeping phone freezes timers: never count that gap as play time
+      game.ms += Math.min(now - last, 1000);
       status();
       if (++ticks % 25 === 0) save();
     }
@@ -302,8 +308,8 @@
   }
   setInterval(tick, 200);
   document.addEventListener('visibilitychange', () => {
-    tick();
     if (document.hidden) { cancelDrag(); save(); }
+    else last = performance.now();
   });
   addEventListener('pagehide', save);
 
@@ -341,7 +347,14 @@
   const bahSmart = new Audio('assets/sounds/bah-ki-smart.mp3');
   bahSmart.preload = 'auto';
   bahSmart.volume = .95;
+  const popTimers = [];
+  function hidePops() {
+    popTimers.splice(0).forEach(clearTimeout);
+    ['smart-pop', 'nice-pop'].forEach(id => { $(id).hidden = true; $(id).classList.remove('hide'); });
+    [bahSmart, niceSound].forEach(a => a.pause());
+  }
   function showPop(popId, sound) {
+    hidePops();
     const pop = $(popId);
     pop.hidden = false;
     pop.classList.remove('hide');
@@ -365,10 +378,10 @@
         if (playing) playing.catch(() => { /* browser blocked it: stay silent */ });
       } catch (e) { /* no sound on this device */ }
     }
-    setTimeout(() => {
+    popTimers.push(setTimeout(() => {
       pop.classList.add('hide');
-      setTimeout(() => { pop.hidden = true; pop.classList.remove('hide'); }, 350);
-    }, 3200);
+      popTimers.push(setTimeout(() => { pop.hidden = true; pop.classList.remove('hide'); }, 350));
+    }, 3200));
   }
   const showSmartPop = () => showPop('smart-pop', bahSmart);
   // Michael Rosen "Nice!" GIF + voice, at the end of every round.
@@ -376,9 +389,21 @@
   niceSound.preload = 'auto';
   niceSound.volume = .95;
   const showNicePop = () => showPop('nice-pop', niceSound);
+  // iPhones only let a sound play later if it was first started by a touch
+  addEventListener('pointerup', () => {
+    [tedau, bahSmart, niceSound].forEach(a => {
+      if (!a.paused) return;
+      a.muted = true;
+      const playing = a.play();
+      const reset = () => { a.pause(); a.currentTime = 0; a.muted = false; };
+      if (playing) playing.then(reset, () => { a.muted = false; }); else reset();
+    });
+  }, { once: true, capture: true });
   const soundLabel = () => { $('sound').textContent = 'Sound: ' + (Store.data.sound ? 'On' : 'Off'); };
   soundLabel();
-  $('sound').onclick = () => { Store.data.sound = !Store.data.sound; Store.write(); soundLabel(); tone([660]); };
+  $('sound').onclick = () => { Store.data.sound = !Store.data.sound; Store.write(); soundLabel();
+    if (!Store.data.sound) [tedau, bahSmart, niceSound].forEach(a => a.pause());
+    tone([660]); };
 
   // ----- Finishing -----
   function finish() {
@@ -418,17 +443,24 @@
     }, 4600);
   }
 
+  done.addEventListener('cancel', e => e.preventDefault());
+
   // ----- Dragging -----
   const sideways = () => matchMedia('(orientation: landscape)').matches;
 
-  // The loose piece closest to the finger
+  // The piece under the finger (top one first), else the closest one nearby
+  const probe = document.createElement('canvas').getContext('2d');
   function pieceAt(x, y) {
-    const g = game;
-    const reach = Math.max(24, Math.max(g.cw, g.ch) * g.view.loose * .7);
-    let found = null, nearest = reach;
-    g.pieces.forEach(p => {
+    const g = game, k = g.view.loose;
+    const topDown = [...stage.querySelectorAll('.piece')].reverse()
+      .map(el => g.pieces.find(p => p.el === el)).filter(p => p && !p.placed);
+    const under = topDown.find(p => probe.isPointInPath(p.path,
+      (x - p.x) / k + (p.c + .5) * g.cw, (y - p.y) / k + (p.r + .5) * g.ch));
+    if (under) return under;
+    let found = null, nearest = Math.max(24, Math.max(g.cw, g.ch) * k * .7);
+    topDown.forEach(p => {
       const d = Math.hypot(x - p.x, y - p.y);
-      if (!p.placed && d <= nearest) { nearest = d; found = p; }
+      if (d < nearest) { nearest = d; found = p; }
     });
     return found;
   }
@@ -442,6 +474,12 @@
              dx: piece.x - (e.clientX - room.left), dy: piece.y - (e.clientY - room.top),
              touch: e.pointerType !== 'mouse', moved: false };
   });
+
+  // Let a piece slide, not jump, to its next position
+  function glide(piece) {
+    piece.el.classList.add('glide');
+    setTimeout(() => piece.el.classList.remove('glide'), 200);
+  }
 
   // With a finger, show the piece beside the fingertip so it is not hidden
   function follow(clientX, clientY) {
@@ -483,6 +521,7 @@
     const edgeY = (g.ch + 2 * g.pad) * g.view.loose / 2 + 2;
     const nx = Math.min(g.view.W - edgeX, Math.max(edgeX, x)), ny = Math.min(g.view.H - edgeY, Math.max(edgeY, y));
     p.el.classList.remove('held');
+    glide(p);
     setPiece(p, nx, ny, g.view.loose);
     p.own = { x: nx / g.view.W, y: ny / g.view.H };
     stage.appendChild(p.el);   // last moved piece sits on top
@@ -491,10 +530,14 @@
 
   function snap(piece) {
     piece.placed = true;
-    piece.el.remove();
     game.left--;
     status();
-    draw();
+    // Slide into the exact spot, then become part of the board
+    const current = game, v = game.view;
+    const cw = board.offsetWidth / game.cols, ch = board.offsetHeight / game.rows;
+    glide(piece);
+    setPiece(piece, board.offsetLeft + (piece.c + .5) * cw, board.offsetTop + (piece.r + .5) * ch, v.s);
+    setTimeout(() => { piece.el.remove(); if (game === current) draw(); }, 180);
     if (navigator.vibrate) navigator.vibrate(25);
     playTedau();
     // Halfway there: celebrate with "Bah! Ki smart!" (once per game).
@@ -502,7 +545,6 @@
     const placedCount = game.total - game.left;
     if (!game.smartShown && placedCount >= Math.ceil(game.total / 2)) {
       game.smartShown = true;
-      const current = game;
       setTimeout(() => { if (game === current && !screen.hidden) showSmartPop(); }, 600);
     }
     if (game.left) save(); else finish();
@@ -514,6 +556,7 @@
     drag = null;
     if (moved) {
       piece.el.classList.remove('held');
+      glide(piece);
       setPiece(piece, fromX, fromY, game.view.loose);
     }
   }
@@ -555,9 +598,14 @@
 
   // The Android Back button returns to the homepage
   addEventListener('hashchange', () => {
-    if (location.hash === '#play') { if (game) { show(true); layout(); } return; }
+    if (location.hash === '#play') {
+      if (game && !game.left) location.replace('#scenarios');   // already finished
+      else if (game) { show(true); layout(); }
+      return;
+    }
     if (screen.hidden) return;
     cancelDrag();
+    hidePops();
     save();
     document.querySelectorAll('dialog[open]:not(#chooser)').forEach(d => d.close());
     show(false);

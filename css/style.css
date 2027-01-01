@@ -114,6 +114,8 @@ body.playing > .topbar, body.playing > main, body.playing > .footer { display: n
 #stage { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; }
 #board { position: absolute; display: block; }
 .piece { position: absolute; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(47, 62, 70, .35)); }
+.piece.glide { transition: transform .18s ease-out, width .18s ease-out, height .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .piece.glide { transition: none; } }
 .piece.held { z-index: 5; filter: drop-shadow(0 10px 12px rgba(47, 62, 70, .4)); }
 #hint { position: absolute; right: 8px; bottom: 0; margin: 0; font-size: .7rem; color: var(--muted); pointer-events: none; }
 @media (max-width: 419px) {
